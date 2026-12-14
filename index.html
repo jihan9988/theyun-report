@@ -42,6 +42,17 @@
   .kpi .value { font-size: 28px; font-weight: 700; margin-top: 6px; letter-spacing: -.02em; }
   .kpi .value small { font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 2px; }
   .kpi .note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  /* Long prepaid bar: how much of the prepaid ad budget is used and what is left (same idea as the Ninetalk report). */
+  .pbar-card { margin-bottom: 12px; }
+  .pbar-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+  .pbar-top .label { font-size: 13px; color: var(--muted); }
+  .pbar-top .value { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  .pbar-top .value small { font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+  .pbar { position: relative; height: 18px; background: var(--soft); border-radius: 9px; margin-top: 12px; overflow: hidden; }
+  .pbar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--plum), var(--plum-2)); border-radius: 9px; }
+  .pbar.low i { background: #e03131; }
+  .pbar-legend { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .pbar-legend b { color: var(--ink); }
   h2 { font: 700 17px/1.4 Pretendard, sans-serif; margin: 30px 4px 12px; }
   .media { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .media > :last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -157,6 +168,7 @@
     </div>
     <div id="reportView">
     <section class="card proposal" id="proposal" hidden></section>
+    <section class="card pbar-card" id="pbar" hidden></section>
     <section class="card" id="money" hidden style="margin-bottom:12px"></section>
     <section class="kpis" id="kpis"></section>
 
@@ -489,8 +501,21 @@
     t.days = days;
     return t;
   }
+  // Long bar: prepaid total vs report spend so far, with the remaining balance in big type.
+  function renderPbar(d) {
+    var w = function (n) { return Math.round(n).toLocaleString('ko-KR'); };
+    var budget = Number(d.budget || 0), used = Number(d.used || 0), remain = Number(d.remain || 0);
+    if (!(budget > 0)) { $('pbar').hidden = true; return; }
+    var pct = Math.max(0, Math.min(100, used / budget * 100)), low = d.avg && remain < d.avg * 2;
+    $('pbar').innerHTML = '<div class="pbar-top"><div><div class="label">남은 광고비</div><div class="value" style="color:' + (low ? '#e03131' : 'var(--ink)') + '">' + w(remain) + '<small>원</small></div></div>' +
+      '<div class="label">' + (d.daysLeft !== null && d.daysLeft !== undefined ? '약 ' + d.daysLeft + '일치 · 하루 평균 ' + w(d.avg) + '원' : '') + '</div></div>' +
+      '<div class="pbar' + (low ? ' low' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+      '<div class="pbar-legend"><span>사용 <b>' + w(used) + '원</b> (' + pct.toFixed(1) + '%)</span><span>선입금 합계 <b>' + w(budget) + '원</b></span></div>';
+    $('pbar').hidden = false;
+  }
   function renderMoney() {
     var d = MONEY; if (!d) return;
+    renderPbar(d);
     var w = function (n) { return Math.round(n).toLocaleString('ko-KR'); }, low = d.avg && d.remain < d.avg * 2;
     var mm = moneyMonths(), mn = function (m) { return Number(m.slice(5, 7)) + '월'; };
     var P = [{ k: 'cur', t: '이번 달 (' + mn(mm.cur) + ')', v: moneyPeriod(d, mm.cur) }, { k: 'prev', t: '지난달 (' + mn(mm.prev) + ')', v: moneyPeriod(d, mm.prev) }, { k: 'all', t: '전체', v: moneyPeriod(d, null) }];
